@@ -1,0 +1,140 @@
+#include <iostream>
+#include <fstream>
+#include <iomanip>
+using namespace std;
+const int MAX_ITEMS = 50;
+const int MAX_CART = 50;
+// 🎂 Base class for bakery items
+class BakeryItem {
+protected:
+    string name;
+    float price;
+public:
+    BakeryItem() {}
+    BakeryItem(string n, float p) : name(n), price(p) {}
+    virtual void display() {
+        cout << setw(20) << left << name << " ₹" << 
+        fixed << setprecision(2) << price << endl;}
+    float getPrice() { return price; }
+    string getName() { return name; }
+};
+// 🛒 Derived class for ordered items
+class OrderItem : public BakeryItem {
+    int quantity;
+public:
+    OrderItem() {}
+    OrderItem(string n, float p, int q) : BakeryItem(n, p), quantity(q) {}
+    void display() override {
+        cout << setw(20) << left << name << " x" << quantity << " = ₹" << 
+        fixed << setprecision(2) << price * quantity << endl;}
+    float getTotal() { return price * quantity; }
+};
+// 🧁 Manager class to handle menu and orders
+class BakeryManager {
+    BakeryItem menu[MAX_ITEMS];
+    OrderItem cart[MAX_CART];
+    int menuCount = 0;
+    int cartCount = 0;
+public:
+    BakeryManager() {
+        loadMenuFromFile();}
+    void loadMenuFromFile() {
+        ifstream file("menu.txt");
+        string itemName;
+        float itemPrice;
+        while (file >> ws && getline(file, itemName) && file >> itemPrice) 
+        { if (menuCount < MAX_ITEMS) {
+                menu[menuCount++] = BakeryItem(itemName, itemPrice);}}
+        file.close();}
+    void saveItemToFile(string name, float price) {
+        ofstream file("menu.txt", ios::app);
+        file << name << endl << price << endl;
+        file.close();}
+    void addItem(string name, float price) {
+        if (menuCount < MAX_ITEMS) {
+            menu[menuCount++] = BakeryItem(name, price);
+            saveItemToFile(name, price);
+            cout << "✅ Item \"" << name << "\" added and saved to menu.\n";
+        } else {
+            cout << "⚠️ Menu is full. Cannot add more items.\n";}}
+    void showMenu() {
+        if (menuCount == 0) {
+            cout << "⚠️ Menu is empty. Add items first.\n";
+            return;}
+        cout << "\n📋 Available Bakery Items:\n";
+        cout << "------------------------------\n";
+        for (int i = 0; i < menuCount; i++) {
+            cout << i + 1 << ". ";
+            menu[i].display();}
+        cout << "------------------------------\n";}
+    void placeOrder(int itemIndex, int quantity) {
+        if (itemIndex < 1 || itemIndex > menuCount || cartCount >= MAX_CART) 
+        {cout << "❌ Invalid item number or cart full.\n";
+            return;}
+        BakeryItem selected = menu[itemIndex - 1];
+        cart[cartCount++] = OrderItem(selected.getName(), 
+        selected.getPrice(), quantity);
+        cout << "🛒 \"" << selected.getName() << "\" x" << quantity 
+        << " added to cart.\n";}
+    void showBill() {
+        if (cartCount == 0) {
+            cout << "🛒 Cart is empty. Place an order first.\n";
+            return;}
+        float total = 0;
+        cout << "\n🧾 Bill Summary:\n";
+        cout << "------------------------------\n";
+        for (int i = 0; i < cartCount; i++) {
+            cart[i].display();
+            total += cart[i].getTotal();}
+        cout << "------------------------------\n";
+        cout << "💰 Total Amount: ₹" << fixed << setprecision(2) 
+        << total << "\n";
+        cout << "------------------------------\n";}
+};
+// 🎮 Main function for user interaction
+int main() {
+    BakeryManager bakery;
+    int choice;
+    cout << "\n🍰 Welcome to the Bakery Management System 🍰\n";
+    do {
+        cout << "\n🔸 Menu Options 🔸\n";
+        cout << "1️⃣ Add Bakery Item\n";
+        cout << "2️⃣ Show Menu\n";
+        cout << "3️⃣ Place Order\n";
+        cout << "4️⃣ Show Bill\n";
+        cout << "5️⃣ Exit\n";
+        cout << "Enter your choice: ";
+        cin >> choice;
+        switch (choice) {
+            case 1: {
+                string name;
+                float price;
+                cout << "Enter item name: ";
+                cin >> ws; getline(cin, name);
+                cout << "Enter price (₹): ";
+                cin >> price;
+                bakery.addItem(name, price);
+                break;}
+            case 2:
+                bakery.showMenu();
+                break;
+            case 3: {
+                int itemNo, qty;
+                bakery.showMenu();
+                cout << "Enter item number to order: ";
+                cin >> itemNo;
+                cout << "Enter quantity: ";
+                cin >> qty;
+                bakery.placeOrder(itemNo, qty);
+                break;}
+            case 4:
+                bakery.showBill();
+                break;
+            case 5:
+                cout << "\n👋 Thank you for visiting our bakery. "
+                "Have a sweet day!\n";
+                break;
+            default:
+                cout << "⚠️ Invalid choice. Please try again.\n";}} 
+                while (choice != 5);
+    return 0;}
